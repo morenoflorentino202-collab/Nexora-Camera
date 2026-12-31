@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#19192d">
+<title>Kamera HD</title>
+<meta name="claude:search" content="Aplikasi kamera di browser untuk mengambil foto HD dan merekam video 1080p hingga 60 FPS. Ada pratinjau layar penuh, tombol rana, ganti kamera depan atau belakang, foto live, serta galeri untuk menyimpan, membagikan, dan menghapus hasil.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#000}
+:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{color:#fff;font:600 15px system-ui,sans-serif;display:flex;flex-direction:column}
+button{font:inherit;color:#fff;background:none;border:0;padding:8px;cursor:pointer}
+button:focus-visible{outline:2px solid #f7cf45}
+button:disabled{opacity:.4}
+svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.on{color:#f7cf45}
+header{display:flex;justify-content:space-between;align-items:center;padding:0 24px}
+header button{padding:6px 8px}
+header svg{width:22px;height:22px}
+#panel{position:fixed;inset:0;z-index:10;background:#000;padding:env(safe-area-inset-top,0px) 20px env(safe-area-inset-bottom,0px);overflow:auto;font-size:16px}
+#panel h1{display:flex;align-items:center;gap:8px;font-size:20px;margin:12px 0 16px}
+#panel h1 button{margin-left:-8px}
+#panel[hidden]{display:none}
+#panel label{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:18px 0;border-bottom:1px solid #2a2a2a;font-weight:400}
+#panel input{width:20px;height:20px;accent-color:#f7cf45}
+main{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden}
+video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+#blur,#grid{position:absolute;inset:0;pointer-events:none;display:none}
+#blur{backdrop-filter:blur(7px);-webkit-mask:radial-gradient(ellipse 36% 40% at 50% 48%,#0000 70%,#000 100%);mask:radial-gradient(ellipse 36% 40% at 50% 48%,#0000 70%,#000 100%)}
+#grid{background:linear-gradient(90deg,#fff6 1px,#0000 0) 0 0/33.33% 100%,linear-gradient(#fff6 1px,#0000 0) 0 0/100% 33.33%}
+#msg{position:relative;text-align:center;padding:24px;max-width:34ch;font-weight:400;line-height:1.5}
+#msg button{background:#333;border-radius:99px;padding:10px 20px}
+#status{position:absolute;top:8px;left:0;right:0;text-align:center;font-size:13px;text-shadow:0 0 4px #000}
+#zoom{position:absolute;bottom:14px;left:50%;translate:-50%;display:flex;gap:12px;background:#0007;border-radius:99px;padding:2px 8px}
+#wand{position:absolute;bottom:14px;right:28px}
+nav{display:flex;justify-content:space-around;padding:14px 16px 6px}
+nav button[aria-pressed=true]{color:#f7cf45;font-size:18px}
+footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;padding:8px 8px 24px}
+#thumb{width:56px;height:56px;border-radius:8px;border:1px solid #555;background:#222 center/cover;padding:0}
+#shot{width:92px;height:92px;border-radius:50%;border:6px solid #fff;padding:6px}
+#shot i{display:block;width:100%;height:100%;border-radius:50%;border:3px solid #f7cf45}
+#shot.video i{border:0;background:#ff3b30}
+#shot.rec i{border-radius:12px;scale:.6}
+#flip{width:58px;height:58px;border-radius:50%;background:#222;display:grid;place-items:center}
+header button{width:38px;height:38px;margin:4px 0;border-radius:50%;background:#1c1c1e;display:grid;place-items:center;padding:0}
+button{transition:scale .1s}
+button:active{scale:.92}
+#zoom{background:#000a;padding:4px;gap:4px}
+#zoom button{width:34px;height:34px;border-radius:50%;padding:0;font-size:13px}
+#zoom .on{background:#333}
+#wand{background:#000a;border-radius:50%;padding:7px;right:16px}
+#wand svg{width:24px;height:24px}
+#panel label{background:#1c1c1e;border:0;border-bottom:1px solid #303033;padding:0 16px;min-height:58px}
+#panel h1+label{border-radius:16px 16px 0 0}
+#panel label:last-of-type{border-radius:0 0 16px 16px;border-bottom:0}
+#panel input[type=checkbox]{appearance:none;flex:none;width:50px;height:30px;margin:0;border-radius:99px;background:radial-gradient(circle at 15px,#fff 12px,#0000 13px) #48484a;cursor:pointer}
+#panel input[type=checkbox]:checked{background:radial-gradient(circle at 35px,#fff 12px,#0000 13px) #e0b421}
+#panel select{font:inherit;color:#f7cf45;background:#2c2c2e;border:0;border-radius:10px;padding:8px 10px}
+#panel :focus-visible{outline:2px solid #f7cf45}
+html,body,#panel{background:#19192d}
+header{border-bottom:1px solid #ffffff14}
+header button{background:#27273d;border:1px solid #ffffff14}
+main{margin:8px 10px 0;border-radius:22px;background:#111120}
+nav{justify-content:center;gap:6px;padding:10px 8px}
+nav button{border:1px solid #ffffff1f;border-radius:99px;padding:8px 11px;font-size:13px;color:#b4b4c8}
+nav button[aria-pressed=true]{font-size:13px;color:#fff;border-color:#0000;background:linear-gradient(100deg,#9b4dff,#e0489c)}
+footer{padding:12px 8px 18px;border-radius:26px 26px 0 0;background:linear-gradient(100deg,#3b2a78,#6e2870 55%,#1f4f7a)}
+#shot{width:80px;height:80px;border-width:4px}
+#shot i{border:0;background:linear-gradient(135deg,#9b4dff,#ec4899)}
+#shot.video i{background:#ff3b30}
+#thumb,#flip{background-color:#ffffff1f;border-color:#ffffff33}
+.on{color:#ff6fb5}
+#zoom .on{background:linear-gradient(135deg,#9b4dff,#ec4899);color:#fff}
+#msg button{background:linear-gradient(100deg,#9b4dff,#ec4899)}
+#panel label{background:#24243b}
+#panel select{color:#fff;background:#3a2f66}
+#panel input[type=checkbox]:checked{background:radial-gradient(circle at 35px,#fff 12px,#0000 13px) #c04bd0}
+#chips{position:absolute;top:30px;left:8px;right:8px;display:flex;justify-content:center;flex-wrap:wrap;gap:6px;pointer-events:none}
+#chips span{background:#0009;border-radius:99px;padding:3px 10px;font-size:12px}
+#gal{position:fixed;inset:0;z-index:11;background:#19192d;overflow:auto;padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px)}
+#gal[hidden]{display:none}
+#grid2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#grid2 button{aspect-ratio:1;border-radius:10px;background:#27273d center/cover;padding:0}
+@media(orientation:landscape){header{position:fixed;z-index:3;left:0;top:env(safe-area-inset-top,0px);flex-direction:column;padding:4px}nav{padding:4px}nav button{padding:4px 10px}footer{padding:4px 8px}#shot{width:56px;height:56px}}
+#tabs{display:flex;gap:6px;background:#24243b;border-radius:99px;padding:4px;margin-bottom:14px}
+#tabs button{flex:1;border-radius:99px}
+#tabs button[aria-pressed=true]{background:linear-gradient(100deg,#9b4dff,#e0489c)}
+.group{border-radius:16px;overflow:hidden;margin-bottom:14px}
+.group[hidden]{display:none}
+#panel .group label{border-radius:0}
+#panel h2{font-size:14px;color:#b4b4c8;margin:8px 4px}
+#count{position:absolute;pointer-events:none;font-size:140px;font-weight:800;text-shadow:0 4px 30px #0009}
+#white{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+main{box-shadow:0 0 0 1px #ffffff1f,0 8px 30px #9b4dff33}
+#chips span,#zoom,#wand{backdrop-filter:blur(10px);border:1px solid #ffffff26}
+#shot{box-shadow:0 0 22px #c04bd066}
+video{touch-action:pan-y}
+@keyframes slide{from{translate:100% 0}}
+@keyframes pop{from{scale:.5;opacity:0}}
+@keyframes pulse{50%{box-shadow:0 0 0 12px #ff3b3000}}
+@media(prefers-reduced-motion:no-preference){
+#panel:not([hidden]),#gal:not([hidden]){animation:slide .25s ease-out}
+.group:not([hidden]),#grid2 button{animation:pop .25s ease-out}
+#shot.rec{box-shadow:0 0 0 0 #ff3b30;animation:pulse 1.2s infinite}
+nav button,#zoom button,#shot i{transition:all .2s}
+#flip svg{transition:rotate .4s}
+}
+#bright{position:absolute;bottom:64px;left:25%;width:50%;accent-color:#e0489c}
+#panel input[type=text]{width:150px;font:inherit;color:#fff;background:#3a2f66;border:0;border-radius:10px;padding:8px 10px}
+#panel input[type=range]{width:auto}
+#view{position:fixed;inset:0;z-index:12;background:#19192d;display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
+#view[hidden],#view [hidden]{display:none}
+#view img,#view video{position:static;flex:1;min-height:0;width:100%;object-fit:contain}
+#view div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#view div button{background:#27273d;border-radius:99px;padding:10px 16px}
+#grid2 button{color:#fff;text-shadow:0 0 4px #000}
+#ed{position:fixed;inset:0;z-index:13;background:#19192d;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
+#ed[hidden],#selBar[hidden],#level[hidden]{display:none}
+#eCan{flex:1;min-height:0;max-width:100%;object-fit:contain}
+#ed div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#ed button,#ed select,#gal>button,#selBar button{font:inherit;color:#fff;background:#3a2f66;border:0;border-radius:99px;padding:9px 14px}
+#selBar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#grid2 .sel{outline:4px solid #ec4899;outline-offset:-4px}
+#level{position:absolute;left:25%;width:50%;top:50%;height:2px;background:#fff;pointer-events:none}
+video#v{touch-action:none}
+#pause{position:absolute;left:12px;bottom:14px;background:#000a;border-radius:99px;padding:8px 14px}
+#pause[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+<button id="scan" aria-label="Kisi bantu"><svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 012-2h3M16 3h3a2 2 0 012 2v3M8 21H5a2 2 0 01-2-2v-3"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="19" r="1"/></svg></button>
+<button id="flash" aria-label="Lampu kilat"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button>
+<button id="live" aria-label="Foto live" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="10" stroke-dasharray="1 3"/></svg></button>
+<button id="gear" aria-label="Pengaturan" aria-expanded="false"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M12 5h.01M12 12h.01M12 19h.01"/></svg></button>
+</header>
+<main><video id="v" autoplay playsinline muted></video><div id="blur"></div><div id="grid"></div>
+<div id="msg"><p>Izinkan akses kamera untuk mulai.</p><button id="start">Nyalakan kamera</button></div>
+<div id="status"></div>
+<div id="chips"></div>
+<div id="panel" hidden>
+<h1><button id="back" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>Pengaturan</h1>
+<label>Timer<select id="sTimer"><option value="0">Mati</option><option value="3">3 detik</option><option value="10">10 detik</option></select></label>
+<label>Garis kisi<input type="checkbox" id="sGrid"></label>
+<label>Cermin kamera depan<input type="checkbox" id="sMirror" checked></label>
+<label>Rekam suara<input type="checkbox" id="sSound" checked></label>
+<label>Filter foto<select id="sFilter"><option value="">Normal</option><option value="grayscale(1)">Hitam putih</option><option value="sepia(.35) saturate(1.3)">Hangat</option><option value="hue-rotate(12deg) saturate(1.15)">Dingin</option><option value="sepia(.6) contrast(.9)">Vintage</option><option value="contrast(1.2) saturate(1.5)">Cerah</option></select></label>
+<label>Rasio foto<select id="sRatio"><option value="0">Asli</option><option value="1">1:1</option><option value="1.3333">4:3</option></select></label>
+<label>Cap tanggal di foto<input type="checkbox" id="sDate"></label>
+<label>Suara jepretan<input type="checkbox" id="sClick" checked></label>
+<label>Malam otomatis<input type="checkbox" id="sAuto" checked></label>
+<label>Foto beruntun<select id="sBurst"><option value="1">Mati</option><option value="3">3 foto</option><option value="5">5 foto</option></select></label>
+<label>Nyalakan kamera otomatis<input type="checkbox" id="sStart" checked></label>
+<label>Simpan otomatis ke HP<input type="checkbox" id="sSave" checked></label>
+<label>Kurangi blur (pertajam)<input type="checkbox" id="sSharp"></label>
+<label>Warna otomatis<input type="checkbox" id="sColor"></label>
+<label>Waterpas<input type="checkbox" id="sLevel"></label>
+<label>Kunci fokus &amp; eksposur<input type="checkbox" id="sLock"></label>
+<label>Video stabil<input type="checkbox" id="sStab"></label>
+<label>Teks watermark<input type="text" id="sMark" maxlength="30" placeholder="Nama kamu"></label>
+<label>Pindai kode QR<input type="checkbox" id="sQr"></label>
+<label>Resolusi<select id="sRes"><option value="1080">1080p</option><option value="720">720p</option></select></label>
+<label>Frame rate<select id="sFps"><option value="60">60 FPS</option><option value="30">30 FPS</option></select></label>
+</div>
+<input type="range" id="bright" min=".5" max="1.8" step=".05" value="1" aria-label="Kecerahan foto">
+<div id="zoom"><button data-z="1" class="on">1x</button><button data-z="2">2</button></div>
+<button id="wand" aria-label="Percantik"><svg viewBox="0 0 24 24"><path d="M4 7l3-3 14 14-3 3zM8 11l3-3M17 3v4M15 5h4M4 14v4M2 16h4"/></svg></button></main>
+<nav><button data-m="malam">Malam</button><button data-m="potret">Potret</button><button data-m="foto" aria-pressed="true">Foto</button><button data-m="video">Video</button><button id="more">Lainnya</button></nav>
+<footer><button id="thumb" aria-label="Simpan hasil terakhir"></button><button id="shot" aria-label="Ambil gambar" disabled><i></i></button><button id="flip" aria-label="Balik kamera" disabled><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14-4M4 13a8 8 0 0014 4M6 3v4h4M18 21v-4h-4"/></svg></button></footer>
+<div id="gal" hidden><p><button id="galBack">‹ Kembali</button></p><p>Ketuk foto atau video untuk melihat, menyimpan, atau membagikan. Hasil tetap ada di galeri ini selama data browser tidak dihapus.</p><div id="grid2"></div></div>
+<div id="ed" hidden><canvas id="eCan"></canvas>
+<div><button id="eRot">Putar</button><select id="eCrop" aria-label="Potong tengah"><option value="0">Potong: asli</option><option value="1">1:1</option><option value="1.3333">4:3</option><option value="1.7778">16:9</option></select><select id="eFil" aria-label="Filter"></select></div>
+<div><label><input type="checkbox" id="eSharp"> Pertajam</label><label><input type="checkbox" id="eColor"> Warna otomatis</label></div>
+<div><button id="eSave">Simpan salinan</button><button id="eClose">Batal</button></div></div>
+<div id="view" hidden><img id="vImg" alt="Hasil foto"><video id="vClip" playsinline muted controls></video>
+<div><button id="vPlay">Putar Live</button><button id="vSave">Simpan</button><button id="vSaveClip">Simpan klip Live</button><button id="vEdit">Edit</button><button id="vShare">Bagikan</button><button id="vDel">Hapus</button><button id="vClose">Tutup</button></div></div>
+<script>
+const $=id=>document.getElementById(id),v=$('v'),shot=$('shot'),flip=$('flip'),all=q=>document.querySelectorAll(q);
+let stream,mode='foto',face='environment',rec,timer,last,busy=false,dl=null,z=1,hw=false,beauty=false,flash=false,delay=0,wait=false,mirror=true,sound=true,dark=false;
+if(window.claude?.use)claude.use('downloads').then(d=>dl=d);
+const say=t=>$('status').textContent=t;
+const track=()=>stream.getVideoTracks()[0];
+const look=()=>[mode==='malam'||(dark&&mode==='foto'&&$('sAuto').checked)?'brightness(1.6) contrast(1.1)':'',beauty?'brightness(1.08) saturate(1.2) blur(.6px)':'',$('sFilter').value,+$('bright').value!==1?`brightness(${$('bright').value})`:''].join(' ').trim()||'none';
+function paint(){
+  const video=mode==='video';
+  v.style.filter=video?'none':look();
+  v.style.transform=`scale(${(face==='user'&&mirror?-1:1)*(hw?1:z)},${hw?1:z})`;
+  const r=video?0:+$('sRatio').value,port=v.videoHeight>v.videoWidth;
+  Object.assign(v.style,r?{height:'auto',maxHeight:'100%',inset:'auto',aspectRatio:port?1/r:r}:{height:'',maxHeight:'',inset:'',aspectRatio:''});
+  $('blur').style.display=mode==='potret'&&stream?'block':'none';
+}
+async function zoom(n){
+  if(rec)return;z=n;hw=false;
+  if(stream){const c=track().getCapabilities?.().zoom;
+    if(c&&n<=c.max){try{await track().applyConstraints({advanced:[{zoom:Math.max(n,c.min)}]});hw=true}catch(e){}}
+    if(!hw&&mode==='video'&&n>1){z=1;say('Zoom video tidak didukung')}}
+  all('[data-z]').forEach(b=>b.classList.toggle('on',+b.dataset.z===z));paint();
+}
+async function start(){
+  if(busy)return;busy=true;shot.disabled=flip.disabled=true;stream?.getTracks().forEach(t=>t.stop());stream=null;
+  const vid=mode==='video';
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:vid?($('sRes').value==='720'?1280:1920):3840},height:{ideal:vid?+$('sRes').value:2160},frameRate:{ideal:vid?+$('sFps').value:30}}});
+    if(vid&&sound)try{(await navigator.mediaDevices.getUserMedia({audio:true})).getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}
+    v.srcObject=stream;$('msg').hidden=true;shot.disabled=flip.disabled=false;
+    await zoom(z);
+  }catch(e){$('msg').hidden=false;$('msg').querySelector('p').textContent='Kamera tidak bisa dibuka di sini. Cek izin kamera, atau buka di Chrome atau Safari (bukan di dalam aplikasi Claude).'}
+  busy=false;
+}
+v.onloadedmetadata=v.onresize=()=>{
+  if(!stream)return;
+  say(v.videoWidth+'×'+v.videoHeight+(mode==='video'?' · '+Math.round(track().getSettings().frameRate||0)+' FPS'+(stream.getAudioTracks().length?'':' · tanpa suara'):''));
+};
+function keep(blob,ext,pic){
+  last={blob,name:'kamera-'+Date.now()+'.'+ext};
+  $('thumb').style.backgroundImage=pic?`url(${pic})`:'none';$('thumb').textContent=pic?'':'▶';
+  say('Ketuk kotak kiri bawah untuk menyimpan');
+}
+$('thumb').onclick=async()=>{
+  if(!last)return say('Belum ada hasil');
+  try{
+    if(dl)await dl.save({filename:last.name,data:last.blob});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(last.blob);a.download=last.name;a.click()}
+  }catch(e){say('Belum tersimpan')}
+};
+const torch=on=>track().applyConstraints({advanced:[{torch:on}]}).catch(()=>{});
+async function photo(){
+  if(flash){await torch(true);await new Promise(r=>setTimeout(r,500))}
+  const W=v.videoWidth,H=v.videoHeight,k=hw?1:z,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');
+  const draw=f=>{x.save();x.filter=f;if(face==='user'&&mirror){x.translate(W,0);x.scale(-1,1)}x.drawImage(v,(W-W/k)/2,(H-H/k)/2,W/k,H/k,0,0,W,H);x.restore()};
+  if(mode==='potret'){draw('blur(14px)');x.save();x.beginPath();x.ellipse(W/2,H*.48,W*.32,H*.36,0,0,7);x.clip();draw(look());x.restore()}else draw(look());
+  if(flash)torch(false);
+  if($('sClick').checked)beep();
+  const r=+$('sRatio').value,q=r&&H>W?1/r:r,o=document.createElement('canvas');
+  o.width=q?Math.round(Math.min(W,H*q)):W;o.height=q?Math.round(Math.min(H,W/q)):H;
+  enhance(c,$('sSharp').checked,$('sColor').checked);
+  const y=o.getContext('2d');y.drawImage(c,(W-o.width)/2,(H-o.height)/2,o.width,o.height,0,0,o.width,o.height);
+  if($('sMark').value){const f=Math.round(o.width/24);y.font='bold '+f+'px system-ui';y.textAlign='left';y.fillStyle='#fff';y.shadowColor='#000';y.shadowBlur=8;y.fillText($('sMark').value,f,o.height-f);y.shadowBlur=0}
+  if($('sDate').checked){const f=Math.round(o.width/30);y.font=f+'px system-ui';y.textAlign='right';y.fillStyle='#f7cf45';y.fillText(new Date().toLocaleString('id-ID'),o.width-f,o.height-f)}
+  o.toBlob(b=>keep(b,'jpg',o.toDataURL('image/jpeg',.3)),'image/jpeg',.95);
+}
+function beep(){
+  const a=new AudioContext(),s=a.createOscillator();s.frequency.value=900;s.connect(a.destination);s.start();s.stop(a.currentTime+.06);s.onended=()=>a.close();
+}
+function record(){
+  if(rec)return rec.stop();
+  if(!window.MediaRecorder)return say('Rekam tidak didukung');
+  const type=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)),parts=[];
+  rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:12e6});
+  const lock=on=>all('nav button,#flip,#gear,[data-z]').forEach(b=>b.disabled=on);
+  rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{clearInterval(timer);if(flash)torch(false);rec=null;shot.classList.remove('rec');lock(false);keep(new Blob(parts,{type}),type.includes('mp4')?'mp4':'webm')};
+  rec.start(1000);if(flash)torch(true);lock(true);shot.classList.add('rec');
+  let ms=0,prevT=Date.now();
+  timer=setInterval(()=>{const n=Date.now();if(rec.state==='recording')ms+=n-prevT;prevT=n;const s=ms/1000|0;say((rec.state==='paused'?'Jeda ':'● ')+String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))},250);
+}
+shot.onclick=async()=>{
+  if(wait||busy)return;
+  if(delay&&!rec){wait=true;for(let i=delay;i;i--){say(i);await new Promise(r=>setTimeout(r,1000))}wait=false}
+  if(stream&&mode==='video')record();
+  else if(stream){wait=true;for(let i=+$('sBurst').value;i;i--){await photo();if(i>1)await new Promise(r=>setTimeout(r,500))}wait=false}
+};
+all('[data-m]').forEach(b=>b.onclick=()=>{
+  const m=b.dataset.m;if(rec||busy||wait||m===mode)return;
+  const restart=m==='video'||mode==='video';mode=m;
+  all('[data-m]').forEach(n=>n.setAttribute('aria-pressed',n===b));
+  shot.classList.toggle('video',m==='video');paint();if(stream&&restart)start();
+});
+all('[data-z]').forEach(b=>b.onclick=()=>zoom(+b.dataset.z));
+$('start').onclick=start;
+flip.onclick=()=>{if(wait)return;face=face==='user'?'environment':'user';start()};
+$('flash').onclick=()=>{
+  if(!stream||!track().getCapabilities?.().torch)return say('Lampu kilat tidak tersedia');
+  flash=!flash;$('flash').classList.toggle('on',flash);say(flash?'Lampu kilat aktif':'Lampu kilat mati');
+};
+const grid=on=>{$('grid').style.display=on?'block':'none';$('sGrid').checked=on};
+$('scan').onclick=()=>grid(!$('sGrid').checked);
+const menu=open=>{$('panel').hidden=!open;$('gear').setAttribute('aria-expanded',open)};
+$('gear').onclick=()=>menu($('panel').hidden);
+$('back').onclick=()=>menu(false);
+shot.addEventListener('click',()=>menu(false));
+$('sTimer').onchange=e=>delay=+e.target.value;
+$('sGrid').onchange=e=>grid(e.target.checked);
+$('sMirror').onchange=e=>{mirror=e.target.checked;paint()};
+$('sSound').onchange=e=>{sound=e.target.checked;if(stream&&mode==='video')start()};
+$('sFilter').onchange=$('sRatio').onchange=paint;
+v.addEventListener('loadedmetadata',paint);
+$('more').onclick=()=>menu($('panel').hidden);
+$('wand').onclick=()=>{if(mode==='video')return say('Efek hanya untuk foto');beauty=!beauty;$('wand').classList.toggle('on',beauty);paint()};
+const saveLast=$('thumb').onclick,keepOne=keep;
+keep=(blob,ext,pic)=>{
+  keepOne(blob,ext,pic);
+  const item=last,b=document.createElement('button');
+  if(pic)b.style.backgroundImage=`url(${pic})`;else b.textContent='▶ Video';
+  b.onclick=()=>{last=item;saveLast()};$('grid2').prepend(b);
+  say('Masuk galeri (kotak kiri bawah)');
+};
+$('thumb').onclick=()=>{if(!rec)$('gal').hidden=false};
+$('galBack').onclick=()=>$('gal').hidden=true;
+function chips(){
+  const t=[];
+  if(dark&&mode==='foto'&&$('sAuto').checked)t.push('Malam otomatis');
+  if(delay)t.push('Timer '+delay+' dtk');
+  if(+$('sRatio').value)t.push($('sRatio').selectedOptions[0].text);
+  if($('sFilter').value)t.push($('sFilter').selectedOptions[0].text);
+  if(+$('sBurst').value>1)t.push('Beruntun '+$('sBurst').value);
+  $('chips').replaceChildren(...t.map(x=>Object.assign(document.createElement('span'),{textContent:x})));
+}
+const probe=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+setInterval(()=>{
+  if(stream&&v.videoWidth&&mode==='foto'){
+    probe.drawImage(v,0,0,16,16);
+    const d=probe.getImageData(0,0,16,16).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2];
+    const now=s/768<(dark?75:55);if(now!==dark){dark=now;paint()}
+  }
+  chips();
+},1000);
+if(/iP(hone|ad|od)/.test(navigator.userAgent))$('sSave').checked=false;
+const prefs=()=>all('#panel select,#panel input');
+const store=()=>{try{localStorage.setItem('kamera',JSON.stringify([...prefs()].map(e=>[e.id,e.type==='checkbox'?e.checked:e.value])))}catch(e){}};
+try{for(const [id,val] of JSON.parse(localStorage.getItem('kamera'))||[]){const e=$(id);e[e.type==='checkbox'?'checked':'value']=val;e.dispatchEvent(new Event('change'))}}catch(e){}
+$('panel').addEventListener('change',()=>{store();paint();chips()});
+$('scan').addEventListener('click',store);
+if($('sStart').checked)navigator.permissions?.query({name:'camera'}).then(p=>{if(p.state==='granted')start()}).catch(()=>{});
+const make=(tag,props)=>Object.assign(document.createElement(tag),props);
+const group=ids=>{const g=make('div',{className:'group'});g.append(...ids.map(i=>$(i).closest('label')));return g};
+const pf=group(['sTimer','sFilter','sRatio','sBurst','sAuto','sDate','sMark','sClick','sSharp','sColor']),vf=group(['sStab','sRes','sFps','sSound']),gen=group(['sSave','sLevel','sLock','sGrid','sMirror','sStart','sQr']);
+const tabs=make('div',{id:'tabs'}),tp=make('button',{textContent:'Photo'}),tv=make('button',{textContent:'Video'});
+tabs.append(tp,tv);
+$('panel').append(tabs,pf,vf,make('h2',{textContent:'Umum'}),gen);
+const tab=video=>{pf.hidden=video;vf.hidden=!video;tp.setAttribute('aria-pressed',!video);tv.setAttribute('aria-pressed',video)};
+tp.onclick=()=>tab(false);tv.onclick=()=>tab(true);
+$('gear').addEventListener('click',()=>tab(mode==='video'));
+$('more').addEventListener('click',()=>tab(mode==='video'));
+tab(false);
+$('sRes').onchange=$('sFps').onchange=()=>{if(stream&&mode==='video'&&!rec)start()};
+const count=make('div',{id:'count'}),white=make('div',{id:'white'});
+document.querySelector('main').insertBefore(white,$('panel'));
+document.querySelector('main').insertBefore(count,$('panel'));
+const anim=(el,frames,ms)=>{if(!matchMedia('(prefers-reduced-motion:reduce)').matches)el.animate(frames,ms)};
+new MutationObserver(()=>{const t=$('status').textContent,n=/^\d+$/.test(t);count.textContent=n?t:'';$('status').style.visibility=n?'hidden':'';if(n)anim(count,[{scale:1.6,opacity:0},{scale:1,opacity:1}],400)}).observe($('status'),{childList:true});
+const keepAll=keep;
+keep=(blob,ext,pic)=>{keepAll(blob,ext,pic);if(pic)anim(white,[{opacity:.85},{opacity:0}],250);anim($('thumb'),[{scale:.4},{scale:1.2},{scale:1}],350)};
+let turns=0;
+flip.addEventListener('click',()=>flip.firstElementChild.style.rotate=(turns+=180)+'deg');
+let sx=0,sy=0,tapped=0;
+v.onpointerdown=e=>{sx=e.clientX;sy=e.clientY};
+v.onpointerup=e=>{
+  const dx=e.clientX-sx;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(e.clientY-sy)){
+    const list=[...all('[data-m]')],i=list.findIndex(b=>b.dataset.m===mode);
+    list[i+(dx<0?1:-1)]?.click();anim(v,[{opacity:.3},{opacity:1}],300);
+  }else if(Math.abs(dx)<10){if(Date.now()-tapped<300&&!rec){flip.click();tapped=0}else tapped=Date.now()}
+};
+const slide=$('bright');
+slide.oninput=()=>{paint();say('Kecerahan foto '+Math.round(slide.value*100)+'%')};
+setInterval(()=>slide.hidden=mode==='video',500);
+const clear=make('button',{textContent:'Kosongkan galeri'});
+$('galBack').after(clear);
+clear.onclick=()=>{$('grid2').replaceChildren();last=null;$('thumb').style.backgroundImage='none';$('thumb').textContent=''};
+const qr=window.BarcodeDetector?new BarcodeDetector({formats:['qr_code']}):null;
+setInterval(async()=>{
+  if(!$('sQr').checked||!stream||rec||wait)return;
+  if(!qr)return say('Pindai QR tidak didukung browser ini');
+  try{const [hit]=await qr.detect(v);if(hit)say('QR: '+hit.rawValue.slice(0,120))}catch(e){}
+},800);
+// Foto live: dua perekam bergantian, jadi selalu ada 1,5-3 detik sebelum jepretan
+let live=false,recs=[],pending=null;
+const stopRecs=()=>{recs.forEach(o=>{if(o.r.state!=='inactive')o.r.stop()});recs=[]};
+function newRec(){
+  const t=track(),parts=[],r=new MediaRecorder(new MediaStream([t]),{videoBitsPerSecond:5e6});
+  const done=new Promise(res=>r.onstop=()=>res(new Blob(parts,{type:r.mimeType})));
+  r.ondataavailable=e=>parts.push(e.data);r.start();
+  return {r,done,id:t.id};
+}
+function roll(){
+  if(!live||!stream||busy||mode==='video')return stopRecs();
+  if(pending)return;
+  if(recs[0]&&recs[0].id!==track().id)stopRecs();
+  try{recs.push(newRec());if(recs.length>2)recs.shift().r.stop()}catch(e){live=false;showLive();say('Foto live tidak didukung')}
+}
+setInterval(roll,1500);
+function grab(){
+  if(pending)return pending;
+  const o=recs.shift();if(!o)return null;
+  stopRecs();
+  return pending=new Promise(r=>setTimeout(r,1500)).then(()=>{if(o.r.state!=='inactive')o.r.stop();return o.done}).finally(()=>pending=null);
+}
+const showLive=()=>{$('live').classList.toggle('on',live);$('live').setAttribute('aria-pressed',live)};
+$('live').onclick=()=>{
+  if(!window.MediaRecorder)return say('Foto live tidak didukung');
+  live=!live;showLive();stopRecs();roll();say(live?'Foto live aktif':'Foto live mati');
+  try{localStorage.setItem('kameraLive',live?'1':'')}catch(e){}
+};
+try{live=!!localStorage.getItem('kameraLive')&&!!window.MediaRecorder;showLive()}catch(e){}
+
+let cur=null,urls=[];
+const url=b=>{const u=URL.createObjectURL(b);urls.push(u);return u};
+const still=()=>{$('vClip').pause();$('vClip').hidden=true;$('vImg').hidden=false};
+const play=()=>{const c=$('vClip');$('vImg').hidden=true;c.hidden=false;c.currentTime=0;c.play().catch(()=>{})};
+function closeView(){
+  $('view').hidden=true;$('vClip').pause();$('vClip').removeAttribute('src');$('vImg').removeAttribute('src');
+  urls.forEach(URL.revokeObjectURL);urls=[];cur=null;
+}
+function openView(x){
+  closeView();cur=x;$('view').hidden=false;
+  const pic=x.blob.type.startsWith('image'),c=$('vClip');
+  c.controls=!pic;c.style.transform=pic&&x.flipped?'scaleX(-1)':'';c.onended=pic?still:null;
+  $('vPlay').hidden=$('vSaveClip').hidden=!x.clip;
+  if(pic){$('vImg').src=url(x.blob);still();if(x.clip){c.src=url(x.clip);play()}}
+  else{c.src=url(x.blob);$('vImg').hidden=true;c.hidden=false}
+}
+const save=(blob,name)=>{last={blob,name};saveLast()};
+$('vPlay').onclick=play;
+$('vClose').onclick=closeView;
+$('vSave').onclick=()=>save(cur.blob,cur.name);
+$('vSaveClip').onclick=()=>save(cur.clip,cur.name.replace('.jpg',cur.clip.type.includes('mp4')?'-live.mp4':'-live.webm'));
+$('vShare').onclick=async()=>{
+  const data={files:[new File([cur.blob],cur.name,{type:cur.blob.type})]};
+  if(!navigator.canShare?.(data))return save(cur.blob,cur.name);
+  try{await navigator.share(data)}catch(e){}
+};
+$('vDel').onclick=()=>{
+  if($('thumb').dataset.name===cur.name){$('thumb').style.backgroundImage='none';$('thumb').textContent=''}
+  dbDo(s=>s.delete(cur.name));cur.el.remove();closeView();
+};
+const keepLive=keep;
+keep=(blob,ext,pic)=>{
+  keepLive(blob,ext,pic);
+  const el=$('grid2').firstElementChild,item={blob,name:last.name,el,flipped:face==='user'&&mirror};
+  el.dataset.name=item.name;el.item=item;
+  $('thumb').dataset.name=item.name;
+  el.onclick=()=>openView(item);
+  item.pic=pic;dbPut(item);
+  if($('sSave').checked)save(blob,item.name);
+  const clip=pic&&live?grab():null;
+  if(clip){
+    el.textContent='Live…';
+    clip.then(b=>{if(b.size)item.clip=b;if(el.isConnected)dbPut(item);el.textContent=b.size?'Live':'';if(cur===item)openView(item)}).catch(()=>el.textContent='');
+  }
+};
+
+// Galeri tersimpan di browser (IndexedDB)
+const db=new Promise((ok,no)=>{const q=indexedDB.open('kamera',1);q.onupgradeneeded=()=>q.result.createObjectStore('foto',{keyPath:'name'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+db.catch(()=>{});
+const dbDo=fn=>db.then(d=>new Promise((ok,no)=>{const t=d.transaction('foto','readwrite'),q=fn(t.objectStore('foto'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)}));
+const dbPut=({el,...data})=>dbDo(s=>s.put(data)).catch(()=>say('Galeri penuh, hasil ini belum tersimpan permanen'));
+clear.addEventListener('click',()=>dbDo(s=>s.clear()).catch(()=>{}));
+dbDo(s=>s.getAll()).then(list=>{
+  const fresh=$('grid2').children.length;
+  list.reverse().forEach(data=>{
+    if([...$('grid2').children].some(b=>b.dataset.name===data.name))return;
+    const el=make('button',{textContent:data.pic?(data.clip?'Live':''):'▶ Video'}),item={...data,el};el.item=item;
+    if(data.pic)el.style.backgroundImage=`url(${data.pic})`;
+    el.onclick=()=>openView(item);$('grid2').append(el);
+  });
+  const top=list[0];
+  if(top&&!fresh){$('thumb').dataset.name=top.name;$('thumb').style.backgroundImage=top.pic?`url(${top.pic})`:'none';$('thumb').textContent=top.pic?'':'▶'}
+}).catch(()=>{});
+
+function enhance(c,sharp,color){
+  if(!sharp&&!color)return;
+  const x=c.getContext('2d'),w=c.width,h=c.height,im=x.getImageData(0,0,w,h),d=im.data;
+  if(color){
+    const hist=new Array(256).fill(0);for(let i=0;i<d.length;i+=4)hist[(d[i]+d[i+1]+d[i+2])/3|0]++;
+    const at=f=>{let n=0,i=0;while(i<255&&(n+=hist[i])<w*h*f)i++;return i};
+    const lo=Math.min(at(.01),80),k=255/Math.max(at(.99)-lo,128);
+    for(let i=0;i<d.length;i+=4){const r=(d[i]-lo)*k,g=(d[i+1]-lo)*k,b=(d[i+2]-lo)*k,m=(r+g+b)/3;d[i]=m+(r-m)*1.2;d[i+1]=m+(g-m)*1.2;d[i+2]=m+(b-m)*1.2}
+  }
+  if(sharp){const src=d.slice(),row=w*4;
+    for(let i=row+4;i<d.length-row-4;i++)if((i&3)<3)d[i]=src[i]*2-(src[i-4]+src[i+4]+src[i-row]+src[i+row])/4}
+  x.putImageData(im,0,0);
+}
+
+// Edit
+$('eFil').innerHTML=$('sFilter').innerHTML;
+let img,turn=0;
+function render(max){
+  const k=Math.min(1,max/Math.max(img.width,img.height)),side=turn%2,W=(side?img.height:img.width)*k,H=(side?img.width:img.height)*k;
+  let r=+$('eCrop').value;if(r&&H>W)r=1/r;
+  const c=$('eCan');c.width=r?Math.min(W,H*r):W;c.height=r?Math.min(H,W/r):H;
+  const x=c.getContext('2d');x.filter=$('eFil').value||'none';x.translate(c.width/2,c.height/2);x.rotate(turn*Math.PI/2);
+  x.drawImage(img,-img.width*k/2,-img.height*k/2,img.width*k,img.height*k);
+  enhance(c,$('eSharp').checked,$('eColor').checked);
+}
+$('vEdit').onclick=async()=>{
+  img=await createImageBitmap(cur.blob);turn=0;$('eCrop').value='0';$('eFil').value='';$('eSharp').checked=$('eColor').checked=false;
+  closeView();$('ed').hidden=false;render(900);
+};
+$('eRot').onclick=()=>{turn=(turn+1)%4;render(900)};
+['eCrop','eFil','eSharp','eColor'].forEach(i=>$(i).onchange=()=>render(900));
+$('eClose').onclick=()=>$('ed').hidden=true;
+function addPhoto(c){
+  c.toBlob(b=>{const was=live;live=false;keep(b,'jpg',c.toDataURL('image/jpeg',.3));live=was},'image/jpeg',.95);
+}
+$('eSave').onclick=()=>{render(4096);addPhoto($('eCan'));$('ed').hidden=true};
+const baseKeep=keep;
+keep=(b,ext,pic)=>{baseKeep(b,ext,pic);$('vEdit').hidden=false};
+const baseOpen=openView;
+openView=x=>{baseOpen(x);$('vEdit').hidden=!x.blob.type.startsWith('image')};
+
+// Pilih banyak dan kolase
+let picking=false;
+const selBtn=make('button',{textContent:'Pilih'}),bar=make('div',{id:'selBar',hidden:true});
+const act=(t,f)=>bar.append(make('button',{textContent:t,onclick:f}));
+const picked=()=>[...all('#grid2 .sel')];
+selBtn.onclick=()=>{picking=!picking;bar.hidden=!picking;selBtn.textContent=picking?'Selesai':'Pilih';picked().forEach(e=>e.classList.remove('sel'))};
+$('grid2').before(selBtn,bar);
+$('grid2').addEventListener('click',e=>{const b=e.target.closest('button');if(picking&&b){e.stopPropagation();b.classList.toggle('sel')}},true);
+act('Hapus',()=>picked().forEach(el=>{
+  if($('thumb').dataset.name===el.dataset.name){$('thumb').style.backgroundImage='none';$('thumb').textContent=''}
+  dbDo(s=>s.delete(el.dataset.name));el.remove();
+}));
+act('Bagikan',async()=>{
+  const files=picked().map(e=>new File([e.item.blob],e.item.name,{type:e.item.blob.type}));
+  if(!files.length)return;
+  if(!navigator.canShare?.({files}))return alert('Browser ini tidak bisa membagikan pilihan ini.');
+  try{await navigator.share({files})}catch(e){}
+});
+act('Kolase',async()=>{
+  const list=picked().filter(e=>e.item.blob.type.startsWith('image'));
+  if(list.length<2||list.length>4)return alert('Pilih 2 sampai 4 foto.');
+  const pics=await Promise.all(list.map(e=>createImageBitmap(e.item.blob))),n=pics.length,c=make('canvas',{width:2160,height:n>2?2160:1080}),x=c.getContext('2d');
+  pics.forEach((p,i)=>{
+    const wide=n===3&&i===2,w=wide?2160:1080,px=i%2*1080,py=(i/2|0)*1080,k=Math.max(w/p.width,1080/p.height);
+    x.drawImage(p,(p.width-w/k)/2,(p.height-1080/k)/2,w/k,1080/k,px,py,w,1080);
+  });
+  addPhoto(c);selBtn.click();
+});
+
+// Waterpas
+const level=make('div',{id:'level',hidden:true});document.querySelector('main').insertBefore(level,$('panel'));
+addEventListener('devicemotion',e=>{
+  const g=e.accelerationIncludingGravity;if(level.hidden||g?.x==null)return;
+  const a=((Math.atan2(g.x,g.y)*180/Math.PI+405)%90)-45;
+  level.style.rotate=a+'deg';level.style.background=Math.abs(a)<1.5?'#4ade80':'#fff';
+});
+$('sLevel').onchange=async e=>{
+  level.hidden=!e.target.checked;
+  try{await DeviceMotionEvent.requestPermission?.()}catch(x){}
+};
+level.hidden=!$('sLevel').checked;
+
+// Kunci fokus dan eksposur
+$('sLock').checked=false;
+$('sLock').onchange=async e=>{
+  const caps=stream&&track().getCapabilities?.()||{},on=e.target.checked,set={};
+  for(const k of ['focusMode','exposureMode'])if(caps[k]?.includes(on?'manual':'continuous'))set[k]=on?'manual':'continuous';
+  try{if(!Object.keys(set).length)throw 0;await track().applyConstraints({advanced:[set]})}
+  catch(x){e.target.checked=false;say('Kunci fokus tidak didukung di perangkat ini')}
+};
+flip.addEventListener('click',()=>$('sLock').checked=false);
+
+// Video stabil: potong 10% lalu lawan guncangan geser
+const baseRecord=record;
+record=()=>{
+  if(rec||!$('sStab').checked||!HTMLCanvasElement.prototype.captureStream)return baseRecord();
+  const W=v.videoWidth,H=v.videoHeight,c=make('canvas',{width:W,height:H}),x=c.getContext('2d');
+  const sm=make('canvas',{width:64,height:64}).getContext('2d',{willReadFrequently:true});
+  let prev,px=0,py=0,ax=0,ay=0;
+  const draw=()=>{
+    sm.drawImage(v,0,0,64,64);const d=sm.getImageData(0,0,64,64).data,g=new Uint8Array(4096);
+    for(let i=0;i<4096;i++)g[i]=d[i*4+1];
+    if(prev){let best=1e9,bx=0,by=0;
+      for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){let e=(Math.abs(dx)+Math.abs(dy))*40;
+        for(let j=6;j<58;j+=2)for(let i=6;i<58;i+=2)e+=Math.abs(g[j*64+i]-prev[(j-dy)*64+i-dx]);
+        if(e<best){best=e;bx=dx;by=dy}}
+      px+=bx*W/64;py+=by*H/64}
+    prev=g;ax+=(px-ax)*.1;ay+=(py-ay)*.1;
+    const k=hw?1:z,cw=W*.9/k,ch=H*.9/k,lim=(n,m)=>Math.max(-m,Math.min(m,n));
+    x.drawImage(v,(W-cw)/2+lim(px-ax,W*.05/k),(H-ch)/2+lim(py-ay,H*.05/k),cw,ch,0,0,W,H);
+  };
+  draw();
+  const real=stream,out=c.captureStream(30);real.getAudioTracks().forEach(t=>out.addTrack(t));
+  stream=out;try{baseRecord()}finally{stream=real}
+  const loop=()=>{if(!rec)return out.getVideoTracks()[0].stop();draw();requestAnimationFrame(loop)};
+  loop();
+};
+
+// Jeda rekaman
+const pause=make('button',{id:'pause',textContent:'Jeda',hidden:true});document.querySelector('main').insertBefore(pause,$('panel'));
+pause.onclick=()=>{if(!rec)return;rec.state==='paused'?rec.resume():rec.pause()};
+setInterval(()=>{pause.hidden=!rec;pause.textContent=rec?.state==='paused'?'Lanjut':'Jeda'},200);
+
+// Tombol volume, remote Bluetooth, atau keyboard sebagai rana
+addEventListener('keydown',e=>{
+  if(!['AudioVolumeUp','AudioVolumeDown','VolumeUp','VolumeDown','Enter',' ','PageUp','PageDown'].includes(e.key))return;
+  if(e.repeat||!stream||shot.disabled||!$('panel').hidden||!$('gal').hidden||!$('view').hidden||!$('ed').hidden)return;
+  if(e.target.closest?.('button,input,select')&&e.target!==shot)return;
+  e.preventDefault();shot.click();
+});
+
+// Cubit untuk zoom
+const fingers=new Map();let gap=0,from=1,pinched=false,zooming=false;
+const dist=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+const down=v.onpointerdown,up=v.onpointerup;
+v.onpointerdown=e=>{fingers.set(e.pointerId,e);if(fingers.size===2){pinched=true;gap=dist();from=z}else down(e)};
+v.onpointermove=async e=>{
+  if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,e);
+  if(fingers.size!==2||zooming||rec||!gap)return;
+  zooming=true;await zoom(Math.round(Math.max(1,Math.min(5,from*dist()/gap))*10)/10);say('Zoom '+z+'x');zooming=false;
+};
+v.onpointerup=v.onpointercancel=e=>{
+  fingers.delete(e.pointerId);
+  if(!pinched&&e.type==='pointerup')up(e);
+  if(!fingers.size)pinched=false;
+};
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
