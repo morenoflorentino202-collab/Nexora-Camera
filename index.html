@@ -178,7 +178,7 @@ video#v{touch-action:none}
 <div><label><input type="checkbox" id="eSharp"> Pertajam</label><label><input type="checkbox" id="eColor"> Warna otomatis</label></div>
 <div><button id="eSave">Simpan salinan</button><button id="eClose">Batal</button></div></div>
 <div id="view" hidden><img id="vImg" alt="Hasil foto"><video id="vClip" playsinline muted controls></video>
-<div><button id="vPlay">Putar Live</button><button id="vSave">Simpan</button><button id="vSaveClip">Simpan klip Live</button><button id="vEdit">Edit</button><button id="vShare">Bagikan</button><button id="vDel">Hapus</button><button id="vClose">Tutup</button></div></div>
+<div><button id="vPlay">Putar Live</button><button id="vSave">Simpan</button><button id="vSaveClip">Simpan klip Live</button><button id="vEdit">Edit</button><button id="vAI">AI HD</button><button id="vShare">Bagikan</button><button id="vDel">Hapus</button><button id="vClose">Tutup</button></div></div>
 <script>
 const $=id=>document.getElementById(id),v=$('v'),shot=$('shot'),flip=$('flip'),all=q=>document.querySelectorAll(q);
 let stream,mode='foto',face='environment',rec,timer,last,busy=false,dl=null,z=1,hw=false,beauty=false,flash=false,delay=0,wait=false,mirror=true,sound=true,dark=false;
@@ -507,6 +507,33 @@ const baseKeep=keep;
 keep=(b,ext,pic)=>{baseKeep(b,ext,pic);$('vEdit').hidden=false};
 const baseOpen=openView;
 openView=x=>{baseOpen(x);$('vEdit').hidden=!x.blob.type.startsWith('image')};
+
+// AI HD: perbesar 2x dengan model ESRGAN di HP (butuh internet saat pertama dipakai)
+const CDN='https://cdn.jsdelivr.net/npm/';
+const script=src=>new Promise((ok,no)=>{const e=make('script',{src:CDN+src,onload:ok,onerror:()=>{e.remove();no()}});document.head.append(e)});
+let ai;
+const loadAI=()=>ai||(ai=(async()=>{
+  await script('@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+  await script('@upscalerjs/esrgan-slim@1.0.0/dist/umd/models/esrgan-slim/src/x2/index.min.js');
+  await script('upscaler@1.0.0/dist/browser/umd/upscaler.min.js');
+  return new Upscaler({model:{...ESRGANSlim2x,path:CDN+'@upscalerjs/esrgan-slim@1.0.0/models/x2/model.json'}});
+})().catch(e=>{ai=null;throw e}));
+$('vAI').onclick=async()=>{
+  const b=$('vAI'),x=cur;if(!x||b.disabled)return;
+  b.disabled=true;b.textContent='Memuat AI…';
+  try{
+    const up=await loadAI(),img=await createImageBitmap(x.blob),k=Math.min(1,1600/Math.max(img.width,img.height));
+    const c=make('canvas',{width:Math.round(img.width*k),height:Math.round(img.height*k)});
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const src=await up.upscale(c,{patchSize:64,padding:4,awaitNextFrame:true,progress:p=>b.textContent='AI '+Math.round(p*100)+'%'});
+    const out=new Image();out.src=src;await out.decode();
+    const o=make('canvas',{width:out.width,height:out.height});o.getContext('2d').drawImage(out,0,0);
+    addPhoto(o);b.textContent='Tersimpan ✓';
+  }catch(e){console.error(e);b.textContent='AI gagal'}
+  setTimeout(()=>{b.disabled=false;b.textContent='AI HD'},2500);
+};
+const openBeforeAI=openView;
+openView=x=>{openBeforeAI(x);$('vAI').hidden=!x.blob.type.startsWith('image')};
 
 // Pilih banyak dan kolase
 let picking=false;
