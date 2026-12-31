@@ -224,7 +224,8 @@ function keep(blob,ext,pic){
 $('thumb').onclick=async()=>{
   if(!last)return say('Belum ada hasil');
   try{
-    if(dl)await dl.save({filename:last.name,data:last.blob});
+    if(window.KameraNative)await nativeSave(last.blob,last.name);
+    else if(dl)await dl.save({filename:last.name,data:last.blob});
     else{const a=document.createElement('a');a.href=URL.createObjectURL(last.blob);a.download=last.name;a.click()}
   }catch(e){say('Belum tersimpan')}
 };
@@ -613,6 +614,19 @@ v.onpointerup=v.onpointercancel=e=>{
 };
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// Di APK: kirim file per potongan ke Android supaya masuk Galeri HP
+let queue=Promise.resolve();
+function nativeSave(blob,name){
+  return queue=queue.catch(()=>{}).then(async()=>{
+    const id=KameraNative.begin(name,blob.type.split(';')[0]);if(!id)throw 0;
+    for(let i=0;i<blob.size;i+=786432){
+      const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',').pop());r.onerror=no;r.readAsDataURL(blob.slice(i,i+786432))});
+      KameraNative.chunk(id,data);
+    }
+    KameraNative.end(id);
+  });
+}
 </script>
 </body>
 </html>
