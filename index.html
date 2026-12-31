@@ -205,8 +205,10 @@ async function start(){
   if(busy)return;busy=true;shot.disabled=flip.disabled=true;stream?.getTracks().forEach(t=>t.stop());stream=null;
   const vid=mode==='video';
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:vid?($('sRes').value==='720'?1280:1920):3840},height:{ideal:vid?+$('sRes').value:2160},frameRate:{ideal:vid?+$('sFps').value:30}}});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:vid?($('sRes').value==='720'?1280:1920):2560},height:{ideal:vid?+$('sRes').value:1440},frameRate:{ideal:vid?+$('sFps').value:30}}});
     if(vid&&sound)try{(await navigator.mediaDevices.getUserMedia({audio:true})).getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}
+    if(vid&&$('sFps').value==='60'&&(track().getSettings().frameRate||0)<50)
+      await track().applyConstraints({width:{ideal:1280},height:{ideal:720},frameRate:{min:50,ideal:60}}).catch(()=>{});
     v.srcObject=stream;$('msg').hidden=true;shot.disabled=flip.disabled=false;
     await zoom(z);
   }catch(e){$('msg').hidden=false;$('msg').querySelector('p').textContent='Kamera tidak bisa dibuka di sini. Cek izin kamera, atau buka di Chrome atau Safari (bukan di dalam aplikasi Claude).'}
@@ -252,7 +254,7 @@ function beep(){
 function record(){
   if(rec)return rec.stop();
   if(!window.MediaRecorder)return say('Rekam tidak didukung');
-  const type=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)),parts=[];
+  const type=['video/mp4','video/webm;codecs=h264,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)),parts=[];
   rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:12e6});
   const lock=on=>all('nav button,#flip,#gear,[data-z]').forEach(b=>b.disabled=on);
   rec.ondataavailable=e=>parts.push(e.data);
@@ -561,7 +563,7 @@ flip.addEventListener('click',()=>$('sLock').checked=false);
 // Video stabil: potong 10% lalu lawan guncangan geser
 const baseRecord=record;
 record=()=>{
-  if(rec||!$('sStab').checked||!HTMLCanvasElement.prototype.captureStream)return baseRecord();
+  if(rec||!$('sStab').checked||$('sFps').value==='60'||!HTMLCanvasElement.prototype.captureStream)return baseRecord();
   const W=v.videoWidth,H=v.videoHeight,c=make('canvas',{width:W,height:H}),x=c.getContext('2d');
   const sm=make('canvas',{width:64,height:64}).getContext('2d',{willReadFrequently:true});
   let prev,px=0,py=0,ax=0,ay=0;
